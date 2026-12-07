@@ -18,7 +18,7 @@ const PLACES = [
     name: 'Reset',
     sub: 'Volda skisenter, 655 moh.',
     note: 'Holfuy-stasjonen VØH-Reset (655 moh.) måler vind og temperatur direkte i bakken, men ikke nedbør. Nedbør og snødybde kommer fra Eitrefjell (690 moh., ca. 7 km unna), og flyplassen viser forholdene nede ved fjorden.',
-    stations: ['SN59695', 'SN59680'],
+    stations: ['HOLFUY1451', 'SN59695', 'SN59680'],
     // Holfuy-stasjoner vises som widget direkte fra holfuy.com (ingen nøkkel trengs).
     holfuy: [{ id: 1451, name: 'VØH-Reset', elevation: 655 }],
     cams: [
@@ -124,6 +124,57 @@ async function getCam(cam) {
   }
 }
 
+// ---- Holfuy ----
+// Med passord fra stasjonseieren (secret HOLFUY_PW) brukes Holfuys offisielle API.
+// Uten passord leses tallene fra Holfuys offentlige widget.
+const DIR_NO = { N: 'N', S: 'S', E: 'Ø', W: 'V' };
+const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const num = (x) => (x == null ? null : Number(String(x).replace(',', '.')));
+
+async function holfuy(h) {
+  const now = new Date();
+  const pw = process.env.HOLFUY_PW;
+  const base = { name: h.name, elevation: h.elevation, id: `HOLFUY${h.id}`, holfuy: true, series: { temp: [], precip: [] } };
+  if (pw) {
+    const qs = new URLSearchParams({ s: h.id, pw, m: 'JSON', tu: 'C', su: 'm/s' });
+    const res = await fetch(`https://api.holfuy.com/live/?${qs}`);
+    if (!res.ok) throw new Error(`Holfuy API: HTTP ${res.status}`);
+    const j = await res.json();
+    if (j.error) throw new Error(`Holfuy API: ${j.error}`);
+    const t = j.dateTime ? new Date(j.dateTime.replace(' ', 'T') + '+01:00').toISOString() : now.toISOString();
+    return { ...base,
+      temp: j.temperature != null ? { v: num(j.temperature), t } : null,
+      wind: j.wind?.speed != null ? { v: num(j.wind.speed), t } : null,
+      gust: j.wind?.gust != null ? { v: num(j.wind.gust), t } : null,
+      dir: j.wind?.direction != null ? { v: num(j.wind.direction), t } : null };
+  }
+  const res = await fetch(`https://widget.holfuy.com/?station=${h.id}&su=m/s&t=C&lang=en&mode=detailed`, {
+    headers: { 'User-Agent': 'snoforhold-sunnmore/1.0 (github pages)' } });
+  if (!res.ok) throw new Error(`Holfuy widget: HTTP ${res.status}`);
+  const html = await res.text();
+  await mkdir(new URL('debug/', OUT), { recursive: true });
+  await writeFile(new URL(`debug/holfuy-${h.id}.txt`, OUT), html);
+  // Gjør alt/title på bilder om til tekst, og fjern resten av taggene.
+  const text = html
+    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<img[^>]*?(?:alt|title)="([^"]*)"[^>]*>/gi, ' $1 ')
+    .replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&deg;/g, ' ').replace(/\s+/g, ' ');
+  const ago = text.match(/Updated\s*:?\s*(\d+)\s*(sec|min)/i);
+  const t = new Date(now - (ago ? +ago[1] * (ago[2].toLowerCase() === 'min' ? 60000 : 1000) : 0)).toISOString();
+  const temp = text.match(/Air temp[a-z.]*\s*:?\s*(-?\d+(?:[.,]\d+)?)\s*°?\s*C/i);
+  const wind = text.match(/Wind now\s*:?\s*(\d+(?:[.,]\d+)?)\s*(?:-\s*(\d+(?:[.,]\d+)?))?\s*m\/s\s*([NSEW]{1,3}\b)?/i);
+  const deg = html.match(/rotate\((-?\d+(?:\.\d+)?)deg\)/i);
+  let dir = null;
+  if (wind?.[3] && COMPASS.includes(wind[3].toUpperCase())) dir = { v: COMPASS.indexOf(wind[3].toUpperCase()) * 22.5, t };
+  else if (deg) dir = { v: ((num(deg[1]) % 360) + 360) % 360, t };
+  if (!temp && !wind) throw new Error('Holfuy widget: fant ingen verdier (formatet kan ha endret seg)');
+  return { ...base,
+    temp: temp ? { v: num(temp[1]), t } : null,
+    wind: wind ? { v: num(wind[1]), t } : null,
+    gust: wind?.[2] ? { v: num(wind[2]), t } : null,
+    dir };
+}
+
 async function main() {
   await mkdir(new URL('cams/', OUT), { recursive: true });
   const now = new Date();
@@ -162,6 +213,14 @@ async function main() {
         precip: [...hours.entries()].sort().map(([t, v]) => [t, v]),
       },
     };
+  }
+
+  for (const p of PLACES) for (const h of p.holfuy ?? []) {
+    try {
+      stations[`HOLFUY${h.id}`] = await holfuy(h);
+    } catch (e) {
+      errors.push(e.message);
+    }
   }
 
   const places = [];
