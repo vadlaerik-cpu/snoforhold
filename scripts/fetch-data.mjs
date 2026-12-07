@@ -16,7 +16,7 @@ const PLACES = [
   {
     id: 'reset',
     name: 'Reset',
-    sub: 'Volda skisenter',
+    sub: 'Volda skisenter, 655 moh.',
     note: 'Holfuy-stasjonen VØH-Reset (655 moh.) måler vind og temperatur direkte i bakken, men ikke nedbør. Nedbør og snødybde kommer fra Eitrefjell (690 moh., ca. 7 km unna), og flyplassen viser forholdene nede ved fjorden.',
     stations: ['SN59695', 'SN59680'],
     // Holfuy-stasjoner vises som widget direkte fra holfuy.com (ingen nøkkel trengs).
