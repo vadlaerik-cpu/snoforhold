@@ -111,17 +111,21 @@ function windText(s) {
 }
 
 function tile(p, data) {
-  const s = data.stations[p.stations[0]] || {};
-  const w = p.stations.map(id => data.stations[id]).find(x => x && x.wind) || {};
-  const pr = p.stations.map(id => data.stations[id]).find(x => x && x.precip24);
+  const st = p.stations.map(id => data.stations[id]).filter(Boolean);
+  const s = st[0] || {};
+  const w = st.find(x => x.wind) || {};
+  const pr = st.find(x => x.precip24);
+  const short = n => String(n || '').replace(/^(Ørsta – |Ørsta-|Fv60 |E39 )/, '');
+  // Navngi stasjonen når verdien er hentet fra et annet sted enn stedet selv.
+  const from = x => x && x.name && short(x.name) !== p.name ? ` (${esc(short(x.name))})` : '';
   return `<a class="tile" href="#${esc(p.id)}">
     <h2>${esc(p.name)}</h2><div class="sub">${esc(p.sub)}</div>
     <div class="big num ${s.temp ? tcls(s.temp.v) : ''}">${s.temp ? n1(s.temp.v) + '°' : '–'}</div>
     <div class="row">
-      <span>${w.wind ? 'Vind ' + windText(w) : 'Ingen vinddata'}</span>
-      <span>${pr ? 'Nedbør 24 t: ' + n1(pr.precip24.v) + ' mm' : ''}</span>
-      ${s.snow ? `<span>Snø: ${n0(s.snow.v)} cm</span>` : ''}
-    </div><div class="sub" style="margin-top:6px">Målt på ${esc(s.name || '')}${p.holfuy ? ', se også Holfuy-stasjonen' : ''}</div></a>`;
+      <span>${w.wind ? 'Vind ' + windText(w) + from(w) : 'Ingen vinddata'}</span>
+      <span>${pr ? 'Nedbør 24 t: ' + n1(pr.precip24.v) + ' mm' + from(pr) : ''}</span>
+      ${s.snow ? `<span>Snø: ${n0(s.snow.v)} cm${from(s)}</span>` : ''}
+    </div><div class="sub" style="margin-top:6px">${from(s) ? 'Temperatur fra ' + esc(s.name) : ''}${p.holfuy ? (from(s) ? '. ' : '') + 'Målinger fra selve Reset: se Holfuy-stasjonen.' : ''}</div></a>`;
 }
 
 function camHtml(c, updated) {
