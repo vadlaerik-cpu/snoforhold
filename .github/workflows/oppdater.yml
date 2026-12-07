@@ -1,0 +1,58 @@
+name: Oppdater snøforhold
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # hvert 15. minutt (GitHub kan forsinke noen minutter)
+  push:
+    branches: [main]
+  workflow_dispatch:          # gjør det mulig å kjøre manuelt fra Actions-fanen
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  bygg-og-publiser:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Hent måledata og webkamerabilder
+        env:
+          FROST_CLIENT_ID: ${{ secrets.FROST_CLIENT_ID }}
+        run: |
+          mkdir -p site
+          cp index.html site/
+          node scripts/fetch-data.mjs
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # GitHub stopper planlagte jobber etter 60 dager uten aktivitet i repoet.
+      # En liten commit når siste commit er over 40 dager gammel holder jobben i gang.
+      - name: Hold repoet aktivt
+        if: github.event_name == 'schedule'
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 3456000 ]; then
+            date -u > .sist-aktiv
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add .sist-aktiv
+            git commit -m "Hold planlagt oppdatering aktiv" && git push
+          fi

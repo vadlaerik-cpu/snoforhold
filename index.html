@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snøforhold Sunnmøre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rask morgensjekk før skituren, tall først, ingen pynt
+   IDEA: føretavla ved billettluka på et skisenter
+   PICTURE: webkamerabildene, store, med måletallene rett under
+   COLOUR and TYPE: fjordblå natt-tavle, snøhvit flate, oransje signal; Barlow Condensed for tall
+   LAYOUT: tavle-band øverst med tre steder, så ett band per sted: kamera, deretter stasjoner */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7fa,#0b1622);--card:light-dark(#fff,#13233a);--ink:light-dark(#0d1b2a,#e8eef5);
+--mute:light-dark(#5a6b7d,#93a4b8);--line:light-dark(#dbe3ec,#22364f);
+--board:#0e2a47;--board2:#163a5f;--snow:#f7fafc;--sig:#ff6b35;--cold:light-dark(#1d6fd1,#6fb2ff);--warm:light-dark(#c8371d,#ff8a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+header{background:var(--board);color:var(--snow);padding-bottom:clamp(28px,4vw,48px)}
+header h1{font:700 clamp(32px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+.meta{color:#b9cbe0;margin:6px 0 24px;font-size:15px}
+.meta b{color:var(--snow);font-weight:600}
+.err{background:#3a1f14;color:#ffd9c9;border-left:4px solid var(--sig);padding:10px 14px;margin:0 0 20px;font-size:15px;border-radius:4px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--board);border-radius:8px;overflow:hidden}
+.tile{background:var(--board2);padding:18px 20px;color:var(--snow);text-decoration:none;display:block}
+.tile:hover,.tile:focus-visible{background:#1d4875;outline:none}
+.tile h2{margin:0;font:600 24px/1.1 "Barlow Condensed",sans-serif}
+.tile .sub{color:#9fb6cf;font-size:14px}
+.tile .big{font-size:clamp(44px,6vw,64px);line-height:1;margin:12px 0 8px}
+.tile .row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:#d3e0ee}
+.tile .row span{white-space:nowrap}
+section.place{border-top:1px solid var(--line)}
+.ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:6px}
+.ph h2{font:700 clamp(30px,4vw,42px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+.ph .sub{color:var(--mute)}
+.note{color:var(--mute);max-width:70ch;margin:0 0 18px;font-size:15px}
+.cams{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.cam{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cam a{display:block;aspect-ratio:16/9;background:linear-gradient(160deg,#1d4875,#0e2a47)}
+.cam img{width:100%;height:100%;object-fit:cover;display:block}
+.cam figcaption{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;font-size:14px}
+.cam figcaption span:last-child{color:var(--mute);white-space:nowrap}
+.camfail{display:grid;place-items:center;height:100%;color:#b9cbe0;font-size:14px;padding:12px;text-align:center}
+.stations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin-top:16px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.st h3{margin:0;font:600 21px/1.2 "Barlow Condensed",sans-serif}
+.st .sub{color:var(--mute);font-size:14px}
+.vals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:14px 0 10px}
+.val .l{font-size:13px;color:var(--mute)}
+.val .v{font-size:34px;line-height:1.05}
+.val .v small{font-size:17px;color:var(--mute);font-weight:500;margin-left:2px}
+.val .x{font-size:13px;color:var(--mute)}
+.cold{color:var(--cold)}.warm{color:var(--warm)}
+.arrow{display:inline-block;width:26px;height:26px;vertical-align:-3px;margin-right:4px}
+.arrow path{fill:var(--sig)}
+.stale{display:inline-block;font-size:12px;background:var(--sig);color:#1a0b05;border-radius:3px;padding:0 5px;margin-left:6px;vertical-align:2px}
+.fig{position:relative;height:92px;margin-top:4px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px Barlow,sans-serif;fill:var(--mute)}
+.empty{color:var(--mute);font-size:15px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+footer a{color:inherit}
+:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+@media(max-width:760px){.board{grid-template-columns:minmax(0,1fr)}.tile .big{font-size:48px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Snøforhold på Sunnmøre</h1>
+    <p class="meta" id="meta">Henter siste målinger …</p>
+    <div id="errs"></div>
+    <nav class="board" id="board" aria-label="Steder"></nav>
+  </div>
+</header>
+<main id="places"></main>
+<footer class="band"><div class="wrap">
+  Måledata fra <a href="https://frost.met.no">Meteorologisk institutt (Frost)</a>, inkludert vegstasjoner fra Statens vegvesen, lisens CC BY 4.0.
+  Webkamera fra <a href="https://vti-ski.no">Volda TI ski</a> og <a href="https://www.yr.no">yr.no</a>.
+  Siden oppdateres av seg selv hvert 5. minutt; nye data hentes omtrent hvert 15. minutt.
+</div></footer>
+<script>
+{
+const TZ = 'Europe/Oslo';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = iso => new Intl.DateTimeFormat('nb-NO', {timeZone: TZ, hour: '2-digit', minute: '2-digit'}).format(new Date(iso));
+const fmtDay = iso => new Intl.DateTimeFormat('nb-NO', {timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long'}).format(new Date(iso));
+const n1 = v => (Math.round(v * 10) / 10).toLocaleString('nb-NO', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const n0 = v => Math.round(v).toLocaleString('nb-NO');
+const DIRS = ['N','NNØ','NØ','ØNØ','Ø','ØSØ','SØ','SSØ','S','SSV','SV','VSV','V','VNV','NV','NNV'];
+const dirName = d => DIRS[Math.round(d / 22.5) % 16];
+const ageH = iso => (Date.now() - new Date(iso)) / 3600000;
+const stale = o => o && ageH(o.t) > 3 ? `<span class="stale" title="Målt ${esc(fmtTime(o.t))}">gammel</span>` : '';
+const tcls = v => v < 0 ? 'cold' : v > 0 ? 'warm' : '';
+// Pilen peker dit vinden blåser (fra-retning + 180°).
+const arrow = d => `<svg class="arrow" viewBox="-12 -12 24 24" aria-hidden="true"><path transform="rotate(${(+d + 180) % 360})" d="M0-10 6 6 0 2-6 6Z"/></svg>`;
+let charts = [];
+
+function windText(s) {
+  if (!s.wind) return '';
+  const d = s.dir ? `${arrow(s.dir.v)}${esc(dirName(s.dir.v))} ` : '';
+  return `${d}${n1(s.wind.v)} m/s`;
+}
+
+function tile(p, data) {
+  const s = data.stations[p.stations[0]] || {};
+  const w = p.stations.map(id => data.stations[id]).find(x => x && x.wind) || {};
+  const pr = p.stations.map(id => data.stations[id]).find(x => x && x.precip24);
+  return `<a class="tile" href="#${esc(p.id)}">
+    <h2>${esc(p.name)}</h2><div class="sub">${esc(p.sub)}</div>
+    <div class="big num ${s.temp ? tcls(s.temp.v) : ''}">${s.temp ? n1(s.temp.v) + '°' : '–'}</div>
+    <div class="row">
+      <span>${w.wind ? 'Vind ' + windText(w) : 'Ingen vinddata'}</span>
+      <span>${pr ? 'Nedbør 24 t: ' + n1(pr.precip24.v) + ' mm' : ''}</span>
+      ${s.snow ? `<span>Snø: ${n0(s.snow.v)} cm</span>` : ''}
+    </div></a>`;
+}
+
+function camHtml(c, updated) {
+  const src = c.local ? `${c.local}?t=${encodeURIComponent(updated)}` : c.url;
+  return `<figure class="cam">
+    <a href="${esc(c.url)}" target="_blank" rel="noopener" title="Åpne bildet i full størrelse">
+      <img src="${esc(src)}" data-alt="${esc(c.url)}" alt="Webkamera ${esc(c.name)}" loading="lazy">
+    </a>
+    <figcaption><span>${esc(c.name)}</span><span>${c.fetched ? 'hentet ' + esc(fmtTime(c.fetched)) : ''}</span></figcaption>
+  </figure>`;
+}
+
+function val(label, inner, extra = '') {
+  return `<div class="val"><div class="l">${label}</div><div class="v num">${inner}</div>${extra ? `<div class="x">${extra}</div>` : ''}</div>`;
+}
+
+function stationHtml(s) {
+  if (!s) return '';
+  const vals = [];
+  if (s.temp) vals.push(val('Temperatur', `<span class="${tcls(s.temp.v)}">${n1(s.temp.v)}</span><small>°C</small>${stale(s.temp)}`, 'målt ' + esc(fmtTime(s.temp.t))));
+  if (s.wind) vals.push(val('Vind', `${s.dir ? arrow(s.dir.v) : ''}${n1(s.wind.v)}<small>m/s</small>${stale(s.wind)}`,
+    [s.dir ? 'fra ' + esc(dirName(s.dir.v)) + ' (' + n0(s.dir.v) + '°)' : '', s.gust ? 'kast ' + n1(s.gust.v) + ' m/s' : ''].filter(Boolean).join(', ')));
+  if (s.precip24) vals.push(val('Nedbør siste døgn', `${n1(s.precip24.v)}<small>mm</small>`, s.precip24.hours < 22 ? `bare ${s.precip24.hours} av 24 timer målt` : ''));
+  if (s.snow) vals.push(val('Snødybde', `${n0(s.snow.v)}<small>cm</small>${stale(s.snow)}`, 'målt ' + esc(fmtTime(s.snow.t))));
+  const hasChart = (s.series?.temp?.length || 0) > 2;
+  return `<article class="st">
+    <h3>${esc(s.name)}</h3><div class="sub">${n0(s.elevation)} moh.</div>
+    ${vals.length ? `<div class="vals">${vals.join('')}</div>` : '<p class="empty">Ingen målinger siste døgn.</p>'}
+    ${hasChart ? `<div class="fig" aria-label="Temperatur og nedbør siste 24 timer"><svg data-st="${esc(s.id)}"></svg></div>` : ''}
+  </article>`;
+}
+
+function drawChart(svg, s) {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W) return;
+  const t0 = Date.now() - 24 * 3600000, t1 = Date.now();
+  const temps = s.series.temp.map(([t, v]) => [new Date(t).getTime(), v]).filter(([t]) => t >= t0);
+  const prec = (s.series.precip || []).map(([t, v]) => [new Date(t).getTime(), v]);
+  const lo = Math.min(0, ...temps.map(d => d[1])), hi = Math.max(0, ...temps.map(d => d[1]));
+  const pad = (hi - lo) * 0.15 || 1;
+  const top = 6, bot = H - 18;
+  const x = t => 30 + (t - t0) / (t1 - t0) * (W - 34);
+  const y = v => top + (hi + pad - v) / (hi - lo + 2 * pad) * (bot - top);
+  const pmax = Math.max(2, ...prec.map(d => d[1]));
+  const bw = Math.max(2, (W - 34) / 24 - 2);
+  const bars = prec.map(([t, v]) => { const h = v / pmax * (bot - top) * 0.6; return `<rect x="${x(t) - bw}" y="${bot - h}" width="${bw}" height="${h}" fill="var(--cold)" opacity=".35"/>`; }).join('');
+  const line = temps.map(([t, v], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const last = temps[temps.length - 1];
+  const labels = W > 300 ? [-24, -12, 0].map(h => `<text x="${x(t1 + h * 3600000)}" y="${H - 3}" text-anchor="${h === 0 ? 'end' : h === -24 ? 'start' : 'middle'}">${h === 0 ? 'nå' : h + ' t'}</text>`).join('') : '';
+  svg.innerHTML = `${bars}
+    <line x1="30" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-dasharray="3 3"/>
+    <text x="0" y="${y(0) + 4}">0°</text>
+    <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+    ${last ? `<circle cx="${x(last[0])}" cy="${y(last[1])}" r="3.5" fill="var(--sig)"/>` : ''}
+    ${labels}`;
+}
+
+function render(data) {
+  document.getElementById('meta').innerHTML = `Oppdatert <b>${esc(fmtDay(data.updated))} kl. ${esc(fmtTime(data.updated))}</b> · temperatur, vind og nedbør siste døgn`;
+  document.getElementById('errs').innerHTML = (data.errors || []).length
+    ? `<div class="err">Noe manglet ved siste henting: ${data.errors.map(esc).join(' · ')}</div>` : '';
+  document.getElementById('board').innerHTML = data.places.map(p => tile(p, data)).join('');
+  document.getElementById('places').innerHTML = data.places.map(p => `
+    <section class="place band" id="${esc(p.id)}"><div class="wrap">
+      <div class="ph"><h2>${esc(p.name)}</h2><span class="sub">${esc(p.sub)}</span></div>
+      ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
+      <div class="cams">${p.cams.map(c => camHtml(c, data.updated)).join('')}</div>
+      <div class="stations">${p.stations.map(id => stationHtml(data.stations[id])).join('')}</div>
+    </div></section>`).join('');
+  for (const img of document.querySelectorAll('.cam img')) {
+    img.addEventListener('error', () => {
+      if (img.dataset.alt && img.src !== img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ''; }
+      else img.parentElement.innerHTML = '<div class="camfail">Bildet er ikke tilgjengelig akkurat nå. Trykk for å åpne kilden.</div>';
+    });
+  }
+  charts.forEach(c => c.disconnect());
+  charts = [...document.querySelectorAll('svg[data-st]')].map(svg => {
+    const ro = new ResizeObserver(() => drawChart(svg, data.stations[svg.dataset.st]));
+    ro.observe(svg);
+    return ro;
+  });
+  if (location.hash && !render.done) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  render.done = true;
+}
+
+async function load() {
+  try {
+    const res = await fetch('data.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    render(await res.json());
+  } catch (e) {
+    document.getElementById('meta').textContent = 'Fant ingen data ennå (' + e.message + '). Første henting skjer når den automatiske jobben har kjørt.';
+  }
+}
+load();
+setInterval(load, 5 * 60000);
+}
+</script>
+</body>
+</html>
