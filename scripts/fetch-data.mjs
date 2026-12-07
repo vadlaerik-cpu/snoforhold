@@ -163,6 +163,7 @@ async function holfuy(h) {
   const t = new Date(now - (ago ? +ago[1] * (ago[2].toLowerCase() === 'min' ? 60000 : 1000) : 0)).toISOString();
   const temp = text.match(/Air temp[a-z.]*\s*:?\s*(-?\d+(?:[.,]\d+)?)\s*°?\s*C/i);
   const wind = text.match(/Wind now\s*:?\s*(\d+(?:[.,]\d+)?)\s*(?:-\s*(\d+(?:[.,]\d+)?))?\s*m\/s\s*([NSEW]{1,3}\b)?/i);
+  const tmax = text.replace(/&#0?39;|&rsquo;/g, "'").match(/Today'?s max[a-z.]*\s*:?\s*(-?\d+(?:[.,]\d+)?)/i);
   const deg = html.match(/rotate\((-?\d+(?:\.\d+)?)deg\)/i);
   let dir = null;
   if (wind?.[3] && COMPASS.includes(wind[3].toUpperCase())) dir = { v: COMPASS.indexOf(wind[3].toUpperCase()) * 22.5, t };
@@ -172,11 +173,19 @@ async function holfuy(h) {
     temp: temp ? { v: num(temp[1]), t } : null,
     wind: wind ? { v: num(wind[1]), t } : null,
     gust: wind?.[2] ? { v: num(wind[2]), t } : null,
+    todayMax: tmax ? num(tmax[1]) : null,
     dir };
 }
 
 async function main() {
   await mkdir(new URL('cams/', OUT), { recursive: true });
+  let prev = null;
+  if (process.env.PAGES_URL) {
+    try {
+      const r = await fetch(new URL('data.json', process.env.PAGES_URL), { cache: 'no-store' });
+      if (r.ok) prev = await r.json();
+    } catch {}
+  }
   const now = new Date();
   const from = new Date(now.getTime() - 24 * 3600 * 1000);
 
@@ -207,6 +216,12 @@ async function main() {
       dir: last.dir?.[sn] ? { v: last.dir[sn].v, t: last.dir[sn].t } : null,
       gust: last.gust?.[sn] ? { v: last.gust[sn].v, t: last.gust[sn].t } : null,
       snow: last.snow?.[sn] ? { v: last.snow[sn].v, t: last.snow[sn].t } : null,
+      max24: (() => {
+        const r = (raw.temp ?? []).filter((x) => x.sn === sn);
+        if (!r.length) return null;
+        const m = r.reduce((a, b) => (b.v > a.v ? b : a));
+        return { v: m.v, t: m.t };
+      })(),
       precip24: hours.size ? { v: Math.round([...hours.values()].reduce((a, b) => a + b, 0) * 10) / 10, hours: hours.size } : null,
       series: {
         temp: hourly(raw.temp ?? [], sn),
@@ -217,7 +232,19 @@ async function main() {
 
   for (const p of PLACES) for (const h of p.holfuy ?? []) {
     try {
-      stations[`HOLFUY${h.id}`] = await holfuy(h);
+      const st = await holfuy(h);
+      // Holfuy gir ikke historikk uten API-passord, så vi bygger en 24-timers
+      // temperaturserie selv ved å ta med punktene fra forrige publiserte data.json.
+      const old = prev?.stations?.[st.id]?.series?.temp ?? [];
+      const cut = now.getTime() - 24 * 3600 * 1000;
+      const series = [...old, ...(st.temp ? [[st.temp.t, st.temp.v]] : [])].filter(([t]) => new Date(t).getTime() >= cut);
+      st.series.temp = series;
+      const vals = series.map(([, v]) => v).concat(st.todayMax ?? []);
+      if (vals.length) {
+        const best = series.reduce((a, b) => (b[1] > a[1] ? b : a), series[0] ?? [null, -Infinity]);
+        st.max24 = st.todayMax != null && st.todayMax > best[1] ? { v: st.todayMax, t: null } : { v: best[1], t: best[0] };
+      }
+      stations[st.id] = st;
     } catch (e) {
       errors.push(e.message);
     }

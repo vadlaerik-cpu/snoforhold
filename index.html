@@ -34,6 +34,7 @@ header h1{font:700 clamp(32px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margi
 .tile h2{margin:0;font:600 24px/1.1 "Barlow Condensed",sans-serif}
 .tile .sub{color:#9fb6cf;font-size:14px}
 .tile .big{font-size:clamp(44px,6vw,64px);line-height:1;margin:12px 0 8px}
+.tile .max{font-size:15px;color:#d3e0ee;margin:-4px 0 8px}.tile .max b{font-size:19px;color:var(--snow)}
 .tile .row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:#d3e0ee}
 .tile .row span{white-space:nowrap}
 section.place{border-top:1px solid var(--line)}
@@ -116,12 +117,14 @@ function tile(p, data) {
   const w = st.find(x => x.wind) || {};
   const pr = st.find(x => x.precip24);
   const sn = st.find(x => x.snow);
+  const mx = st.find(x => x.max24);
   const short = n => String(n || '').replace(/^(Ørsta – |Ørsta-|Fv60 |E39 |VØH-)/, '');
   // Navngi stasjonen når verdien er hentet fra et annet sted enn stedet selv.
   const from = x => x && x.name && short(x.name) !== p.name ? ` (${esc(short(x.name))})` : '';
   return `<a class="tile" href="#${esc(p.id)}">
     <h2>${esc(p.name)}</h2><div class="sub">${esc(p.sub)}</div>
     <div class="big num ${s.temp ? tcls(s.temp.v) : ''}">${s.temp ? n1(s.temp.v) + '°' : '–'}</div>
+    ${mx ? `<div class="max">Høyeste siste døgn: <b class="num">${n1(mx.max24.v)}°</b>${from(mx)}</div>` : ''}
     <div class="row">
       <span>${w.wind ? 'Vind ' + windText(w) + from(w) : 'Ingen vinddata'}</span>
       <span>${pr ? 'Nedbør 24 t: ' + n1(pr.precip24.v) + ' mm' + from(pr) : ''}</span>
@@ -147,6 +150,7 @@ function stationHtml(s) {
   if (!s) return '';
   const vals = [];
   if (s.temp) vals.push(val('Temperatur', `<span class="${tcls(s.temp.v)}">${n1(s.temp.v)}</span><small>°C</small>${stale(s.temp)}`, 'målt ' + esc(fmtTime(s.temp.t))));
+  if (s.max24) vals.push(val('Høyeste siste døgn', `<span class="${tcls(s.max24.v)}">${n1(s.max24.v)}</span><small>°C</small>`, s.max24.t ? 'kl. ' + esc(fmtTime(s.max24.t)) : 'i dag'));
   if (s.wind) vals.push(val('Vind', `${s.dir ? arrow(s.dir.v) : ''}${n1(s.wind.v)}<small>m/s</small>${stale(s.wind)}`,
     [s.dir ? 'fra ' + esc(dirName(s.dir.v)) + ' (' + n0(s.dir.v) + '°)' : '', s.gust ? 'kast ' + n1(s.gust.v) + ' m/s' : ''].filter(Boolean).join(', ')));
   if (s.precip24) vals.push(val('Nedbør siste døgn', `${n1(s.precip24.v)}<small>mm</small>`, s.precip24.hours < 22 ? `bare ${s.precip24.hours} av 24 timer målt` : ''));
