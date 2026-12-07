@@ -17,8 +17,10 @@ const PLACES = [
     id: 'reset',
     name: 'Reset',
     sub: 'Volda skisenter',
-    note: 'Det finnes ingen offentlig målestasjon oppe på Reset. Eitrefjell (690 moh., ca. 7 km unna) er nærmeste fjellstasjon, og flyplassen viser forholdene nede ved fjorden.',
+    note: 'Holfuy-stasjonen VØH-Reset (655 moh.) måler vind og temperatur direkte i bakken, men ikke nedbør. Nedbør og snødybde kommer fra Eitrefjell (690 moh., ca. 7 km unna), og flyplassen viser forholdene nede ved fjorden.',
     stations: ['SN59695', 'SN59680'],
+    // Holfuy-stasjoner vises som widget direkte fra holfuy.com (ingen nøkkel trengs).
+    holfuy: [{ id: 1451, name: 'VØH-Reset', elevation: 655 }],
     cams: [
       { id: 'reset-stadion', name: 'Skiskytterarena', url: 'https://vti-ski.no/webcam/nordisk/ss000M.jpg' },
       { id: 'reset-langrenn', name: 'Langrennsstadion', url: 'https://vti-ski.no/webcam/nordisk/000M.jpg' },
