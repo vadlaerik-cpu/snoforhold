@@ -22,17 +22,26 @@ const PLACES = [
     // Holfuy-stasjoner vises som widget direkte fra holfuy.com (ingen nøkkel trengs).
     holfuy: [{ id: 1451, name: 'VØH-Reset', elevation: 655 }],
     cams: [
+      { id: 'reset-akkurat-no', name: 'Volda skisenter akkurat nå', url: 'https://kamera.bratteberg.net/kamera1.jpg' },
+      { id: 'reset-sandhornet', name: 'Sandhornet', url: 'https://kamera.bratteberg.net/kamera2.jpg' },
+      { id: 'reset-kamera1', name: 'Skisenteret, kamera 1', url: 'https://ftp.voldaskisenter.no/ftp/public_html/webcam.jpg' },
+      { id: 'reset-kamera2', name: 'Skisenteret, kamera 2', url: 'https://ftp.voldaskisenter.no/ftp/public_html/webcam2.jpg' },
       { id: 'reset-stadion', name: 'Skiskytterarena', url: 'https://vti-ski.no/webcam/nordisk/ss000M.jpg' },
       { id: 'reset-langrenn', name: 'Langrennsstadion', url: 'https://vti-ski.no/webcam/nordisk/000M.jpg' },
     ],
+    links: [{ name: 'Timelapse av siste døgn på Volda skisenter', url: 'https://kamera.bratteberg.net/kamera1-timelapse.mp4' }],
   },
   {
     id: 'eitrefjell',
     name: 'Eitrefjell',
-    sub: 'Ørsta, 690 moh.',
+    sub: 'Ørsta skisenter, 690 moh.',
     stations: ['SN59695'],
     cams: [
-      { id: 'eitrefjell-topp', name: 'Toppen, 688 moh.', url: 'https://www.yr.no/webcams/8/600/1484567050.jpg?v=2' },
+      { id: 'orsta-eitrefjell', name: 'Eitrefjell, Storevatnet og Nottane (691 moh.)', url: 'https://www.orstaskisenter.no/img/webkamera/eitrefjell.jpg' },
+      { id: 'orsta-avstiging', name: 'Avstigning stolheisen, Eitrefjell (698 moh.)', url: 'https://www.orstaskisenter.no/img/webkamera/avstiging.jpg' },
+      { id: 'eitrefjell-topp', name: 'Toppen, 688 moh. (via yr.no)', url: 'https://www.yr.no/webcams/8/600/1484567050.jpg?v=2' },
+      { id: 'orsta-hovudtrase', name: 'Hovudtraséen (323 moh.)', url: 'https://www.orstaskisenter.no/img/webkamera/hovudtrase.jpg' },
+      { id: 'orsta-barnetrekk', name: 'Barnetrekket og turløypa (327 moh.)', url: 'https://www.orstaskisenter.no/img/webkamera/barnetrekk.jpg' },
     ],
   },
   {

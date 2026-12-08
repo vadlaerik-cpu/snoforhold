@@ -85,7 +85,7 @@ footer a{color:inherit}
 <main id="places"></main>
 <footer class="band"><div class="wrap">
   Måledata fra <a href="https://frost.met.no">Meteorologisk institutt (Frost)</a>, inkludert vegstasjoner fra Statens vegvesen, lisens CC BY 4.0, og fra <a href="https://holfuy.com">Holfuy</a>.
-  Webkamera fra <a href="https://vti-ski.no">Volda TI ski</a> og <a href="https://www.yr.no">yr.no</a>.
+  Webkamera fra <a href="https://www.voldaskisenter.no">Volda skisenter</a>, <a href="https://vti-ski.no">Volda TI ski</a>, <a href="https://www.orstaskisenter.no">Ørsta skisenter</a> og <a href="https://www.yr.no">yr.no</a>.
   Siden oppdateres av seg selv hvert 5. minutt; nye data hentes omtrent hvert 15. minutt.
 </div></footer>
 <script>
@@ -206,6 +206,7 @@ function render(data) {
       <div class="ph"><h2>${esc(p.name)}</h2><span class="sub">${esc(p.sub)}</span></div>
       ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
       <div class="cams">${p.cams.map(c => camHtml(c, data.updated)).join('')}</div>
+      ${(p.links || []).map(l => `<p class="note" style="margin:10px 0 0"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a></p>`).join('')}
       <div class="stations">${(p.holfuy || []).map(holfuyHtml).join('')}${p.stations.map(id => data.stations[id]).filter(x => x && !x.holfuy).map(stationHtml).join('')}</div>
     </div></section>`).join('');
   for (const img of document.querySelectorAll('.cam img')) {
