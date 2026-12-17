@@ -21,13 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Hent måledata og webkamerabilder
         env:
@@ -39,12 +39,23 @@ jobs:
           cp index.html site/
           node scripts/fetch-data.mjs
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      # Publiseringen finner av og til ikke artefakten rett etter opplasting
+      # («No artifacts named github-pages»). Da venter vi litt og prøver igjen.
+      - id: deploy1
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Vent før nytt forsøk
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v5
 
       # GitHub stopper planlagte jobber etter 60 dager uten aktivitet i repoet.
       # En liten commit når siste commit er over 40 dager gammel holder jobben i gang.
